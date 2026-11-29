@@ -15,4 +15,6 @@
 
 En lugar de exponer funciones sueltas con distintos argumentos para cada método, cada adaptador se representa como un objeto inmutable que cumple un contrato común (FactorizedDelta mediante Protocol): expone su forma (d_out, d_in) sin materializar matrices y un método dense(base_weight=None) para calcular $\Delta W$ en float64. La escala $s$ se valida y guarda dentro del objeto al instanciarlo. Para soportar métodos multiplicativos como DoRA sin afectar a los aditivos (LoRA, LoHa, LoKr), base_weight se pasa como argumento opcional en dense() en lugar de exigirse en el constructor.
 
+split.py -> En arquitecturas reales (Llama, Qwen, Mistral), varias proyecciones lineales suelen venir fusionadas en una sola matriz de pesos dentro del checkpoint: por ejemplo, qkv_proj concatena Query, Key y Value por filas (axis=0), o gate_up_proj concatena Gate y Up por filas (axis=0). Al revés, capas como o_proj o down_proj pueden particionarse por columnas (axis=1). Para comparar un adaptador fusionado frente a adaptadores separados en la Fase 2, necesitamos dividir cualquier FactorizedDelta en sub-deltas más pequeñas que sigan cumpliendo el mismo contrato FactorizedDelta.
+
 FALTA HACERLO BREVE Y EN INGLÉS

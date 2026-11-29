@@ -25,7 +25,7 @@ def validate_tensor(
             )
 
 
-def validate_same_dim(name_a: str, name_b: str, dim_a: int, dim_b: int) -> None: # poner los name como opcionales? que puedan ser None
+def validate_same_dim(name_a: str, name_b: str, dim_a: int, dim_b: int) -> None: 
     if dim_a != dim_b:
         raise ValueError(
             f"{name_a}: {dim_a} does not have the same dim as {name_b}: {dim_b}"
