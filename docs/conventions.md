@@ -13,4 +13,6 @@
 ## 4. Política ante entradas con `dtype` o formas inválidas
 - Documenta tu decisión: por qué las funciones exigen `float64` (en lugar de convertir en silencio) y qué excepciones lanzan (`TypeError` vs `ValueError`).
 
+En lugar de exponer funciones sueltas con distintos argumentos para cada método, cada adaptador se representa como un objeto inmutable que cumple un contrato común (FactorizedDelta mediante Protocol): expone su forma (d_out, d_in) sin materializar matrices y un método dense(base_weight=None) para calcular $\Delta W$ en float64. La escala $s$ se valida y guarda dentro del objeto al instanciarlo. Para soportar métodos multiplicativos como DoRA sin afectar a los aditivos (LoRA, LoHa, LoKr), base_weight se pasa como argumento opcional en dense() en lugar de exigirse en el constructor.
+
 FALTA HACERLO BREVE Y EN INGLÉS
