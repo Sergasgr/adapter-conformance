@@ -7,7 +7,7 @@ from adapter_conformance.algebra.base import FactorizedDelta
 from adapter_conformance.algebra.validation import validate_same_dim
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class SlicedDelta:
     delta: FactorizedDelta
     axis: int
@@ -48,9 +48,7 @@ def split_delta(
         raise ValueError("Sizes must not be empty")
     for size in sizes:
         if size <= 0:
-            raise ValueError(
-                "All elements of the sizes sequence must be strictly positive"
-            )
+            raise ValueError("All elements of the sizes sequence must be strictly positive")
     validate_same_dim("sizes_sum", "delta_dim", sum(sizes), delta.shape[axis])
 
     parts: list[FactorizedDelta] = []

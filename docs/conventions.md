@@ -1,20 +1,74 @@
-# Convenciones de cálculo (`algebra` y `metrics`)
+# Conventions
 
-## 1. Orientación de pesos y deltas
-- Explica qué forma tienen los pesos de una capa lineal en PyTorch y qué representa cada eje: `(salida, entrada)` vs `(entrada, salida)`.
-- Aclara cómo se define la delta efectiva ($\Delta W = W' - W$) y qué dimensiones debe tener siempre.
+Rules that every module of `adapter_conformance.algebra` follows. Later phases build on them.
 
-## 2. Precisión de referencia (`dtype`)
-- Indica en qué `dtype` se calculan todas las referencias matemáticas (`float64`) y por qué no se usa `float32` ni `bfloat16` aquí.
+## Weights and deltas
 
-## 3. Factor de escala ($s$)
-- Explica que a este nivel la escala llega ya resuelta como un escalar numérico, sin depender de `alpha`, rangos ni formatos de archivo.
+- A linear layer computes $y = xW^\top + b$ with $W$ of shape `(d_out, d_in)`, as in `torch.nn.Linear`.
+- The effective delta is $\Delta W = W' - W$, where $W'$ is the weight the adapter is meant to produce. It always has the shape of $W$.
+- Comparisons between trainers and loaders are made on $\Delta W$ only.
 
-## 4. Política ante entradas con `dtype` o formas inválidas
-- Documenta tu decisión: por qué las funciones exigen `float64` (en lugar de convertir en silencio) y qué excepciones lanzan (`TypeError` vs `ValueError`).
+## Precision and validation
 
-En lugar de exponer funciones sueltas con distintos argumentos para cada método, cada adaptador se representa como un objeto inmutable que cumple un contrato común (FactorizedDelta mediante Protocol): expone su forma (d_out, d_in) sin materializar matrices y un método dense(base_weight=None) para calcular $\Delta W$ en float64. La escala $s$ se valida y guarda dentro del objeto al instanciarlo. Para soportar métodos multiplicativos como DoRA sin afectar a los aditivos (LoRA, LoHa, LoKr), base_weight se pasa como argumento opcional en dense() en lugar de exigirse en el constructor.
+- All algebra inputs must be `torch.float64`. Nothing is cast silently: the code that reads adapter files converts to float64 before building a delta.
+- `validate_tensor` raises:
+  - `TypeError` if the input is not a `torch.Tensor` or has the wrong dtype;
+  - `ValueError` if the number of dimensions or a fixed size is wrong.
+- `validate_same_dim` raises `ValueError` when two dimensions that must match do not.
+- Error messages state what was expected and what was received.
 
-split.py -> En arquitecturas reales (Llama, Qwen, Mistral), varias proyecciones lineales suelen venir fusionadas en una sola matriz de pesos dentro del checkpoint: por ejemplo, qkv_proj concatena Query, Key y Value por filas (axis=0), o gate_up_proj concatena Gate y Up por filas (axis=0). Al revés, capas como o_proj o down_proj pueden particionarse por columnas (axis=1). Para comparar un adaptador fusionado frente a adaptadores separados en la Fase 2, necesitamos dividir cualquier FactorizedDelta en sub-deltas más pequeñas que sigan cumpliendo el mismo contrato FactorizedDelta.
+## Scale
 
-FALTA HACERLO BREVE Y EN INGLÉS
+The scale $s$ arrives already resolved as a number and is stored on the delta object. The algebra never sees `alpha`, ranks or file formats: turning each format's `alpha` into $s$ happens when the file is read.
+
+## The `FactorizedDelta` contract
+
+Every adapter type is a frozen dataclass that satisfies the `FactorizedDelta` protocol:
+
+- `shape -> (d_out, d_in)`, computed from the factors without materializing $\Delta W$;
+- `dense(base_weight=None) -> Tensor`, which returns $\Delta W$ in float64 with that shape.
+
+Additive types ignore `base_weight`. DoRA requires it and raises `ValueError` without it.
+
+The dataclasses are frozen but the tensors are not copied: do not modify a tensor in place after building a delta from it.
+
+## Adapter types
+
+| Class | Factors (shapes) | $\Delta W$ |
+|---|---|---|
+| `LoRADelta` | `lora_a` $(r, d_{in})$, `lora_b` $(d_{out}, r)$ | $s\,BA$ |
+| `LoHaDelta` | `hada_w1_a`, `hada_w2_a` $(d_{out}, r)$; `hada_w1_b`, `hada_w2_b` $(r, d_{in})$ | $s\,(A_1B_1)\odot(A_2B_2)$ |
+| `LoKrDelta` | `w1` $(a, c)$, `w2` $(b, d)$, with $d_{out}=ab$, $d_{in}=cd$ | $s\,(w_1 \otimes w_2)$ |
+| `DoRADelta` | `lora_a`, `lora_b` as in LoRA, `magnitude` $m$, `axis` | $\operatorname{diag}(m/\lVert V\rVert)\,V - W$, with $V = W + s\,BA$ |
+
+- **LoKr:** `LoKrDelta.from_factors` accepts each factor either full (`lokr_w1`) or factorized (`lokr_w1_a`, `lokr_w1_b`), never both. Factorized factors are multiplied out when the object is built.
+- **DoRA `axis`:** the dimension reduced by the norm.
+  - `axis=1` normalizes each output row and takes one magnitude per row, shape `(d_out,)`. This is PEFT's convention.
+  - `axis=0` normalizes each input column and takes `magnitude` of shape `(d_in,)`.
+  - A slice of $V$ with zero norm raises `ValueError`. No epsilon is added.
+
+## Splitting
+
+- `split_delta(delta, sizes, axis)` returns lazy `SlicedDelta` views: `axis=0` splits rows, `axis=1` splits columns.
+- `sizes` must be non-empty and strictly positive, and must sum to the size of that axis.
+- `SlicedDelta.dense` computes the full delta and slices it, so the split is always exact for every adapter type. For DoRA, pass the **full, unsliced** base weight.
+
+## Inner product and norm
+
+- `frobenius_inner(a, b, base_weight_a=None, base_weight_b=None)` and `frobenius_norm(delta, base_weight=None)` work on dense deltas and return Python floats.
+- Shapes must match, otherwise they raise `ValueError`.
+
+## Tests
+
+- float64 everywhere, a fixed seed (`torch.manual_seed`), and tolerances of `1e-12`.
+- Non-square shapes, so that transposition errors cannot pass.
+- Test names say which property they check.
+
+## Not implemented yet
+
+| Missing | Planned phase |
+|---|---|
+| Factorized inner products and norms (trace trick for LoRA, factor products for LoKr) | Added when large models need them |
+| Exact LoHa → LoRA conversion at rank $r^2$ | Phase 7 |
+| Splitting and merging that keep the factorization | Phase 7 |
+| Per-module metrics (relative error, effective scale, cosine) and calibrated tolerances | Phase 4 |

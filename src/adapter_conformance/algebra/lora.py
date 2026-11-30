@@ -17,7 +17,7 @@ def lora_delta(
     return LoRADelta(lora_a, lora_b, scale).dense()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class LoRADelta:
     lora_a: torch.Tensor
     lora_b: torch.Tensor

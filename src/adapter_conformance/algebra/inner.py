@@ -21,8 +21,4 @@ def frobenius_norm(
     delta: FactorizedDelta,
     base_weight: torch.Tensor | None = None,
 ) -> float:
-    return float(
-        torch.linalg.matrix_norm(
-            delta.dense(base_weight=base_weight), ord="fro"
-        ).item()
-    )
+    return float(torch.linalg.matrix_norm(delta.dense(base_weight=base_weight), ord="fro").item())

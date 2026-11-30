@@ -14,12 +14,10 @@ def dora_delta(
     scale: float = 1.0,
     axis: int = 1,
 ) -> torch.Tensor:
-    return DoRADelta(lora_a, lora_b, magnitude, scale, axis).dense(
-        base_weight=base_weight
-    )
+    return DoRADelta(lora_a, lora_b, magnitude, scale, axis).dense(base_weight=base_weight)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class DoRADelta:
     lora_a: torch.Tensor
     lora_b: torch.Tensor
@@ -32,9 +30,7 @@ class DoRADelta:
             raise ValueError("The valid axis are 0 and 1")
         validate_tensor(self.lora_a, (None, None), "lora_down")
         validate_tensor(self.lora_b, (None, None), "lora_up")
-        validate_same_dim(
-            "lora_down", "lora_up", self.lora_a.shape[0], self.lora_b.shape[1]
-        )
+        validate_same_dim("lora_down", "lora_up", self.lora_a.shape[0], self.lora_b.shape[1])
         validate_tensor(self.magnitude, (None,), "dora_magnitude")
         d_out, d_in = self.shape
         if self.axis == 1:
@@ -50,18 +46,10 @@ class DoRADelta:
         if base_weight is None:
             raise ValueError("DoRADelta requires base_weight")
         validate_tensor(base_weight, (None, None), "base_weight")
-        validate_same_dim(
-            "lora_up", "base_weight", self.lora_b.shape[0], base_weight.shape[0]
-        )
-        validate_same_dim(
-            "lora_down", "base_weight", self.lora_a.shape[1], base_weight.shape[1]
-        )
+        validate_same_dim("lora_up", "base_weight", self.lora_b.shape[0], base_weight.shape[0])
+        validate_same_dim("lora_down", "base_weight", self.lora_a.shape[1], base_weight.shape[1])
 
-        mag = (
-            self.magnitude.unsqueeze(1)
-            if self.axis == 1
-            else self.magnitude.unsqueeze(0)
-        )
+        mag = self.magnitude.unsqueeze(1) if self.axis == 1 else self.magnitude.unsqueeze(0)
         v = base_weight + _lora_product(self.lora_a, self.lora_b, self.scale)
         v_norm = torch.linalg.vector_norm(v, dim=self.axis, keepdim=True)
         if torch.any(v_norm == 0):

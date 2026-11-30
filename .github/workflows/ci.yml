@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    env:
+      # Use the environment built below as is: `uv run` must not re-sync it to the
+      # lockfile, which would replace the CPU build of torch with the CUDA one from PyPI.
+      UV_NO_SYNC: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies (CPU-only torch)
+        run: |
+          uv venv
+          uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+          uv pip install -e . --group dev
+
+      - name: Lint and format
+        run: make quality
+
+      - name: Tests
+        run: make test

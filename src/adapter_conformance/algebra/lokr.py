@@ -13,9 +13,7 @@ def _resolve_factor(
 ) -> torch.Tensor:
     if w is not None:
         if w_a is not None or w_b is not None:
-            raise ValueError(
-                f"{name}: provide either full matrix or factorized pair, not both"
-            )
+            raise ValueError(f"{name}: provide either full matrix or factorized pair, not both")
         validate_tensor(w, (None, None), name)
         return w
 
@@ -25,9 +23,7 @@ def _resolve_factor(
         validate_same_dim(f"{name}_a", f"{name}_b", w_a.shape[1], w_b.shape[0])
         return w_a @ w_b
 
-    raise ValueError(
-        f"{name}: must provide either full matrix or both factorized matrices"
-    )
+    raise ValueError(f"{name}: must provide either full matrix or both factorized matrices")
 
 
 def lokr_delta(
@@ -51,7 +47,7 @@ def lokr_delta(
     ).dense()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class LoKrDelta:
     w1: torch.Tensor
     w2: torch.Tensor

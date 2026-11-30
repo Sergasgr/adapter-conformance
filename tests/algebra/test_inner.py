@@ -24,14 +24,8 @@ def test_frobenius_inner_matches_trace_formula_for_lora() -> None:
     lora_b2 = torch.rand(d_out, r2, dtype=torch.float64)
     delta_w1 = LoRADelta(lora_a1, lora_b1, scale1)
     delta_w2 = LoRADelta(lora_a2, lora_b2, scale2)
-    expected = (
-        scale1
-        * scale2
-        * torch.trace((lora_b1.T @ lora_b2) @ (lora_a2 @ lora_a1.T)).item()
-    )
-    assert frobenius_inner(delta_w1, delta_w2) == pytest.approx(
-        expected, abs=1e-12, rel=1e-12
-    )
+    expected = scale1 * scale2 * torch.trace((lora_b1.T @ lora_b2) @ (lora_a2 @ lora_a1.T)).item()
+    assert frobenius_inner(delta_w1, delta_w2) == pytest.approx(expected, abs=1e-12, rel=1e-12)
 
 
 def test_frobenius_norm_properties() -> None:
@@ -52,9 +46,7 @@ def test_frobenius_norm_properties() -> None:
 
     d_unit = LoRADelta(lora_a, lora_b_nonzero, scale=1.0)
     d_scaled = LoRADelta(lora_a, lora_b_nonzero, scale=-3.5)
-    assert frobenius_norm(d_scaled) == pytest.approx(
-        3.5 * frobenius_norm(d_unit), abs=1e-12
-    )
+    assert frobenius_norm(d_scaled) == pytest.approx(3.5 * frobenius_norm(d_unit), abs=1e-12)
 
 
 def test_frobenius_inner_across_heterogeneous_adapters() -> None:
@@ -85,15 +77,9 @@ def test_frobenius_inner_across_heterogeneous_adapters() -> None:
         axis=1,
     )
 
-    assert frobenius_inner(lora, loha) == pytest.approx(
-        frobenius_inner(loha, lora), abs=1e-12
-    )
-    assert frobenius_inner(loha, lokr) == pytest.approx(
-        frobenius_inner(lokr, loha), abs=1e-12
-    )
-    assert frobenius_inner(
-        lokr, dora, base_weight_b=base_weight
-    ) == pytest.approx(
+    assert frobenius_inner(lora, loha) == pytest.approx(frobenius_inner(loha, lora), abs=1e-12)
+    assert frobenius_inner(loha, lokr) == pytest.approx(frobenius_inner(lokr, loha), abs=1e-12)
+    assert frobenius_inner(lokr, dora, base_weight_b=base_weight) == pytest.approx(
         frobenius_inner(dora, lokr, base_weight_a=base_weight), abs=1e-12
     )
 

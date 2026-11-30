@@ -31,12 +31,8 @@ def test_validate_tensor_rejects_wrong_ndim() -> None:
 
 
 def test_validate_tensor_rejects_wrong_shape() -> None:
-    tensor = torch.tensor(
-        [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]], dtype=torch.float64
-    )
-    with pytest.raises(
-        ValueError, match=r"Expected shape: \(4, 3\), received shape: \(3, 4\)"
-    ):
+    tensor = torch.tensor([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]], dtype=torch.float64)
+    with pytest.raises(ValueError, match=r"Expected shape: \(4, 3\), received shape: \(3, 4\)"):
         validate_tensor(tensor, (4, 3), "lora_A")
 
 

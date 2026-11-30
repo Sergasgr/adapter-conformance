@@ -9,9 +9,7 @@ def test_lora_delta_hand_calculated() -> None:
     lora_b = torch.tensor([[1], [2]], dtype=torch.float64)
     scale = 2.0
     expected = torch.tensor([[2, 4, 6], [4, 8, 12]], dtype=torch.float64)
-    assert torch.allclose(
-        expected, lora_delta(lora_a, lora_b, scale), atol=1e-12, rtol=1e-12
-    )
+    assert torch.allclose(expected, lora_delta(lora_a, lora_b, scale), atol=1e-12, rtol=1e-12)
 
 
 def test_lora_delta_matches_linear_forward() -> None:

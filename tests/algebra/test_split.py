@@ -46,15 +46,11 @@ def test_split_delta_preserves_dora_coupled_norms() -> None:
     expected_dense = dora.dense(base_weight=w)
 
     row_parts = split_delta(dora, [2, 4], axis=0)
-    reconstructed_rows = torch.cat(
-        [part.dense(base_weight=w) for part in row_parts], dim=0
-    )
+    reconstructed_rows = torch.cat([part.dense(base_weight=w) for part in row_parts], dim=0)
     assert torch.allclose(reconstructed_rows, expected_dense, atol=1e-12, rtol=1e-12)
 
     col_parts = split_delta(dora, [1, 3], axis=1)
-    reconstructed_cols = torch.cat(
-        [part.dense(base_weight=w) for part in col_parts], dim=1
-    )
+    reconstructed_cols = torch.cat([part.dense(base_weight=w) for part in col_parts], dim=1)
     assert torch.allclose(reconstructed_cols, expected_dense, atol=1e-12, rtol=1e-12)
 
 
@@ -81,12 +77,8 @@ def test_split_delta_interoperates_with_frobenius_inner() -> None:
         torch.cat([sub_0.dense(), sub_1.dense()], dim=0),
     )
 
-    summed_inner = frobenius_inner(parts[0], sub_0) + frobenius_inner(
-        parts[1], sub_1
-    )
-    assert summed_inner == pytest.approx(
-        frobenius_inner(lora, stacked), abs=1e-12
-    )
+    summed_inner = frobenius_inner(parts[0], sub_0) + frobenius_inner(parts[1], sub_1)
+    assert summed_inner == pytest.approx(frobenius_inner(lora, stacked), abs=1e-12)
 
 
 def test_split_delta_rejects_invalid_inputs() -> None:

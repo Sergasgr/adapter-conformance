@@ -10,6 +10,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "diffusers>=0.43.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
@@ -23,6 +24,7 @@ packages = ["src/adapter_conformance"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["real_model: downloads configs or adapters from the Hugging Face Hub"]
 
 [tool.ruff]
 line-length = 100
